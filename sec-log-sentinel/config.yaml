@@ -1,0 +1,84 @@
+
+log_format: "nginx_combined"
+timezone: "Europe/Istanbul"
+
+
+time_window_seconds: 60
+
+
+exclude_paths:
+  - "^/metrics$"
+  - "^/health$"
+  - "^/favicon\\.ico$"
+  - "^/static/"
+  - "^/assets/"
+exclude_user_agents:
+  - "^kube-probe"
+  - "^Prometheus"
+exclude_status_codes:
+  - 304
+
+
+fail_statuses:
+  - 401
+  - 403
+
+thresholds:
+
+  brute_force_attempts: 8
+  scan_requests: 80
+  unique_paths_scan: 50
+  min_bytes_threshold: 0
+
+
+regex_rules:
+  sqli:
+    - "(?i)union\\s+select"
+    - "(?i)(?:or|and)\\s+\\d\\s*=\\s*\\d"
+    - "(?i)sleep\\s*\\("
+    - "(?i)information_schema"
+    - "(?i)load_file\\s*\\("
+    - "(?i)into\\s+outfile"
+  xss:
+    - "(?i)<\\s*script"
+    - "(?i)onerror\\s*="
+    - "(?i)javascript:"
+    - "(?i)%3Cscript%3E"
+  path_traversal:
+    - "(?i)\\.\\./"
+    - "(?i)%2e%2e/"
+  lfi_rfi:
+    - "(?i)(?:^|[?&])file="
+    - "(?i)(?:^|[?&])path="
+    - "(?i)(?:http|https|ftp)://"
+  command_injection:
+    - "(?i)(;|&&|\\|\\|)\\s*(cat|id|uname|wget|curl)\\b"
+    - "(?i)`[^`]+`"
+    - "(?i)\\$\\([^\\)]+\\)"
+  ssrf:
+    - "(?i)169\\.254\\.169\\.254"
+    - "(?i)127\\.0\\.0\\.1(:\\d+)?"
+    - "(?i)0\\.0\\.0\\.0(:\\d+)?"
+    - "(?i)localhost(:\\d+)?"
+  auth_enumeration:
+    - "(?i)/wp-login\\.php"
+    - "(?i)/admin(\\b|/login)"
+    - "(?i)/\\.env\\b"
+
+
+sensitive_paths:
+  - "^/admin"
+  - "^/internal"
+  - "^/api/private"
+
+
+output:
+  alerts_file: "alerts.jsonl"
+  console: true
+  min_severity: "info"
+  include_request_snippet: true
+
+
+experimental:
+  aggregate_similar_alerts: true
+  emit_stats_every_seconds: 30
